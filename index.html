@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IT3030 - PAF Comprehensive Exam Prep</title>
+<style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Sinhala', Roboto, sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    #quiz-container { background: #fff; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 900px; overflow: hidden; }
+    #header { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; padding: 25px; text-align: center; }
+    #timer { font-size: 1.5em; font-weight: bold; background: rgba(0,0,0,0.2); padding: 8px 20px; border-radius: 8px; margin-top: 15px; display: inline-block; }
+    #question-area { padding: 30px; min-height: 300px; }
+    #question-text { font-size: 1.3em; font-weight: 600; margin-bottom: 25px; color: #2c3e50; }
+    .option { background: #fff; border: 2px solid #e0e0e0; border-radius: 10px; padding: 15px 20px; margin-bottom: 12px; cursor: pointer; transition: 0.2s; font-size: 1.1em; }
+    .option:hover { border-color: #2a5298; background-color: #f0f4ff; }
+    .correct { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724; font-weight: bold; }
+    .incorrect { background-color: #f8d7da !important; border-color: #dc3545 !important; color: #721c24; }
+    #feedback { padding: 0 30px 25px; display: none; }
+    .expl-box { background: #e7f3ff; border-left: 5px solid #007bff; padding: 15px; border-radius: 5px; color: #333; line-height: 1.6; }
+    #navigation-palette { padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(35px, 1fr)); gap: 8px; border-top: 1px solid #eee; background: #fafafa; }
+    .nav-item { height: 35px; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; font-size: 0.9em; background: #fff; }
+    .nav-item.current { background: #2a5298; color: #fff; border-color: #1e3c72; }
+    .nav-item.correct-nav { background: #28a745; color: #fff; }
+    .nav-item.wrong-nav { background: #dc3545; color: #fff; }
+    #footer { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; background: #f1f3f5; }
+    .btn { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; transition: 0.3s; }
+    #next-btn { background: #28a745; color: white; }
+    #next-btn:disabled { background: #ccc; cursor: not-allowed; }
+    #back-btn { background: #adb5bd; color: white; }
+</style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="header">
+        <h2 id="title">IT3030 - PAF Mid-Exam & Past Paper Question Bank</h2>
+        <div id="timer">00:00</div>
+    </div>
+    <div id="question-area">
+        <div id="question-text">Loading...</div>
+        <div id="options-list"></div>
+    </div>
+    <div id="feedback">
+        <div class="expl-box" id="explanation-text"></div>
+    </div>
+    <div id="navigation-palette"></div>
+    <div id="footer">
+        <button id="back-btn" class="btn">Back</button>
+        <span id="progress-text"></span>
+        <button id="next-btn" class="btn">Next</button>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    {
+        question: "Which of the following is NOT a software category?",
+        options: ["CASE tools", "Utilities", "System software", "Cloud computing"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: Cloud computing යනු සේවාවකි (Service), එය මෘදුකාංග වර්ගීකරණයකට (Software category) අයත් නොවේ."
+    },
+    {
+        question: "What is the primary architectural style of distributed systems?",
+        options: ["Client-server architecture", "N-tier architecture", "3-tier architecture", "Service oriented architecture"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: බෙදා හරින ලද පද්ධතිවල (Distributed systems) මූලික වාස්තු විද්‍යාත්මක හැඩය Client-server architecture ලෙස හැඳින්වේ."
+    },
+    {
+        question: "Bootstrap is categorized as a:",
+        options: ["Scripting language", "Plugin", "Framework", "Library"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Bootstrap යනු CSS සහ JS භාවිතයෙන් වෙබ් අඩවි සැලසුම් කිරීමට උදවු වන Framework එකකි."
+    },
+    {
+        question: "In MVC architecture, which component defines the Business-logic?",
+        options: ["Interfaces", "Presentation", "Model", "Controller"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Model එක මගින් දත්ත සහ ව්‍යාපාරික නීති (Business logic) පාලනය කරයි."
+    },
+    {
+        question: "Which tool helps overcome the gap between development and implementation environments (e.g., different platforms)?",
+        options: ["Version controlling", "CDN", "Dependency management", "Virtualization"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: Virtualization (උදා: Docker, VMs) මගින් පරිසරයන් අතර ඇති වෙනස්කම් අවම කර එකම ආකාරයට ඇප් එක ක්‍රියාත්මක කිරීමට ඉඩ ලබා දේ."
+    },
+    {
+        question: "What does WSDL stand for in the context of Web Services?",
+        options: ["Web Service Description Language", "Web System Data Link", "Web Software Design Logic", "Web Server Detail List"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: WSDL යනු වෙබ් සේවාවක් විස්තර කරන සහ එය client සමඟ සම්බන්ධ වන ආකාරය දක්වන XML පදනම් කරගත් භාෂාවයි."
+    },
+    {
+        question: "Which HTTP verb is used to indicate a 'Create' operation?",
+        options: ["GET", "POST", "PUT", "DELETE"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: CRUD ක්‍රියාවලියේ Create සඳහා සාමාන්‍යයෙන් POST භාවිතා වේ. (සමහර විට PUT ද භාවිතා විය හැක, නමුත් ප්‍රධාන එක POST වේ)."
+    },
+    {
+        question: "A Framework is considered 'incomplete' because:",
+        options: ["It has bugs", "It cannot be used on its own without application logic", "It lacks documentation", "It only works for small projects"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: Framework එකක් තනිවම ක්‍රියා කළ නොහැක. එය සම්පූර්ණ වීමට නම් අපේ ඇප් එකේ logic එක එයට එකතු කළ යුතුය."
+    },
+    {
+        question: "Which of the following is NOT correctly defining loosely coupled architecture?",
+        options: ["Services can be independently updated", "Software systems become more manageable", "Allows integration between different systems", "Low scalability"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: Loosely coupled architecture එකක ලක්ෂණයක් වන්නේ ඉහළ scalability (High scalability) එකක් පැවතීමයි. එබැවින් Low scalability යන්න වැරදිය."
+    },
+    {
+        question: "The Richardson Maturity Model Level 0 is also known as:",
+        options: ["The swamp of POX", "The resource-oriented level", "The HATEOAS level", "The HTTP Verb level"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: Level 0 හඳුන්වන්නේ 'The swamp of POX' (Plain Old XML) ලෙසයි. මෙහිදී HTTP භාවිතා කරන්නේ පණිවුඩ යැවීමට පමණි."
+    },
+    {
+        question: "What is a major drawback of Monolithic architecture?",
+        options: ["High Global complexity", "Independent scaling", "Ease of deployment", "High Local complexity"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: Monolithic පද්ධතියක සියලුම කොටස් එකට බැඳී ඇති බැවින් සම්පූර්ණ පද්ධතියේ සංකීර්ණත්වය (Global complexity) ඉහළය."
+    },
+    {
+        question: "Which statement is true regarding feature branches in Git?",
+        options: ["They should be created for every new feature", "They are copies of the server only", "They must always be deleted before merging", "They are only for individual projects"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: හොඳ Git workflow එකකදී සෑම අලුත් විශේෂාංගයක් සඳහාම වෙනම feature branch එකක් සෑදීම නිර්දේශ කෙරේ."
+    },
+    {
+        question: "Web services are designed for:",
+        options: ["User to program interaction", "Program to program interaction", "Static content delivery", "Local network use only"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: වෙබ් සේවා (Web Services) නිර්මාණය කර ඇත්තේ වැඩසටහන් දෙකක් අතර (M2M) සන්නිවේදනය සඳහාය."
+    },
+    {
+        question: "In REST, which constraint allows proxies and gateways to be inserted transparently?",
+        options: ["Stateless", "Cacheable", "Layered System", "Uniform Interface"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Layered System constraint එක මගින් client සහ server අතර තවත් ස්ථර (intermediaries) ඇති කිරීමට ඉඩ ලබා දේ."
+    },
+    {
+        question: "Which language supports BOTH procedural and object-oriented programming?",
+        options: ["Java", "C", "C++", "C#"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: C++ සහ Python වැනි භාෂා ක්‍රමවේද දෙකටම (Procedural & OOP) සහාය දක්වයි. Java සහ C# ප්‍රධාන වශයෙන් OOP වේ."
+    },
+    {
+        question: "HTTP status code 500 represents:",
+        options: ["Unauthorized", "Bad Request", "Internal Server Error", "Service Unavailable"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: 500 status code එකෙන් අදහස් වන්නේ server එකේ පැත්තේ හඳුනා නොගත් දෝෂයක් ඇති වී තිබෙන බවයි."
+    },
+    {
+        question: "What is the role of a Controller in the MVC pattern?",
+        options: ["Stores data", "Handles user events and maps them to model actions", "Displays data to users", "Connects to the database"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: Controller එක මගින් පරිශීලකයාගෙන් එන input ලබාගෙන Model එකට සහ View එකට අදාළ විධාන නිකුත් කරයි."
+    },
+    {
+        question: "Which of the following services is NOT a Git repository hosting service?",
+        options: ["GitHub", "GitLab", "Bitbucket", "OneDrive"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: OneDrive යනු ගොනු ගබඩා කිරීමේ (File storage) සේවාවකි. එය Git repository hosting සේවාවක් නොවේ."
+    },
+    {
+        question: "In Richardson Maturity Model, Level 2 introduces:",
+        options: ["HATEOAS", "Resources (URIs)", "HTTP Verbs (Methods)", "XML-RPC"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Level 2 හිදී HTTP ක්‍රමවේද (GET, POST, PUT, DELETE) නිවැරදිව භාවිතා කිරීම අනිවාර්ය වේ."
+    },
+    {
+        question: "What is the purpose of 'git stash'?",
+        options: ["Delete all local changes", "Temporarily save uncommitted changes to work on something else", "Send code to GitHub", "Create a new branch"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: වැඩක් කරමින් සිටින අතරතුර එය තාවකාලිකව පසෙකින් තබා (stash) වෙනත් හදිසි වැඩක් කිරීමට මෙය භාවිතා කරයි."
+    },
+    {
+        question: "Which architectural pattern separates presentation structure from presentation logic in frontend apps?",
+        options: ["MVC", "MVVM", "Monolithic", "Layered"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: MVVM (Model-View-ViewModel) හි View එක සහ ViewModel එක අතර පැහැදිලි වෙන්වීමක් ඇත."
+    },
+    {
+        question: "SOAP stands for:",
+        options: ["Simple Object Access Protocol", "Service Oriented Application Path", "Standard Object API Process", "Software Only Access Protocol"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: SOAP යනු පණිවුඩ යැවීමට (Message-oriented) XML භාවිතා කරන ප්‍රොටෝකෝලයකි."
+    },
+    {
+        question: "In REST, 'Idempotent' means:",
+        options: ["The request is always fast", "Making the same request multiple times has the same effect as once", "The server stores session data", "The API is secure"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: එකම ඉල්ලීම කීප වතාවක් කළත් සර්වර් එකේ පවතින දත්ත වෙනස් වන්නේ එකම ආකාරයට වීමයි (උදා: GET, PUT)."
+    },
+    {
+        question: "What is the function of the Staging Area in Git?",
+        options: ["It is where production code is kept", "It allows you to select specific changes to be committed", "It is a remote server", "It stores deleted files"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: 'git add' කළ පසු commit කිරීමට පෙර අපට අවශ්‍ය වෙනස්කම් පමණක් තෝරා ගැනීමට staging area එක උදවු වේ."
+    },
+    {
+        question: "Which tier in 3-tier architecture is responsible for long-term data storage?",
+        options: ["Presentation Tier", "Application Tier", "Data Tier", "Middleware Tier"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: දත්ත ස්ථිරව සුරැකෙන්නේ Data Tier (Database) එකේය."
+    },
+    {
+        question: "Spring Boot is known for being:",
+        options: ["Very difficult to configure", "Less opinionated than Spring", "Opinionated extension of Spring for faster development", "Only for frontend development"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Spring Boot මගින් ස්වයංක්‍රීයව සැකසුම් (Auto-configuration) ලබා දෙන බැවින් ඉතා වේගයෙන් ඇප් එකක් සාදාගත හැක."
+    },
+    {
+        question: "HATEOAS stands for:",
+        options: ["Hypermedia as the Engine of Application State", "High Access Technology for Every Operating System", "Hypertext Application to Every Online Access Service", "Hyperlink Access to Every Object and System"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: මෙය REST හි Level 3 වේ. මෙහිදී සර්වර් එක මගින් client ට ඊළඟට කළ හැකි දේ සඳහා links ලබා දෙයි."
+    },
+    {
+        question: "What does 'git clone' do?",
+        options: ["Creates a new empty repository", "Deletes a local repository", "Makes a local copy of a remote repository", "Uploads files to GitHub"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Remote සර්වර් එකක ඇති මුළු ප්‍රොජෙක්ට් එකම අපේ පරිගණකයට පිටපත් කර ගැනීමට clone භාවිතා කරයි."
+    },
+    {
+        question: "In Three-Tier architecture, can the Presentation Tier directly access the Data Tier?",
+        options: ["Yes, for faster performance", "No, it must go through the Application Tier", "Only during debugging", "Only if the database is local"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: 3-tier architecture එකේ ප්‍රධාන නීතියක් වන්නේ Presentation layer එක සැමවිටම මැද ඇති Application layer එක හරහා දත්ත ලබාගත යුතු බවයි."
+    },
+    {
+        question: "What is the output of 'git log'?",
+        options: ["List of all files in the project", "A history of all commits in the current branch", "A list of ignore files", "The source code of the last commit"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: ප්‍රොජෙක්ට් එකේ සිදු කළ සියලුම commits පිළිබඳ විස්තර (කවුද කළේ, කවදාද කළේ) බැලීමට මෙය භාවිතා කරයි."
+    },
+    {
+        question: "What is the primary benefit of the 'Cacheable' constraint in REST?",
+        options: ["Improves security", "Reduces server load and improves performance", "Makes the API stateless", "Allows code on demand"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: Cache කිරීම මගින් සර්වර් එකට නැවත නැවත එකම request එක එන එක නතර වී පද්ධතිය වේගවත් වේ."
+    },
+    {
+        question: "Which Git workflow is best suited for small teams and continuous deployment?",
+        options: ["GitFlow", "GitHub Flow", "Centralized Workflow", "SVN Flow"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: GitHub Flow යනු සරල, branch එකක් සාදා වැඩ අවසන් වූ පසු කෙලින්ම master එකට merge කරන ක්‍රමයකි."
+    },
+    {
+        question: "What is the main purpose of using a URI in REST?",
+        options: ["To encrypt data", "To uniquely identify a resource", "To store user session", "To display a website"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: URI (Uniform Resource Identifier) මගින් පද්ධතියේ ඇති සෑම දත්තයකටම (resource) අනන්‍ය නමක් ලබා දෙයි."
+    },
+    {
+        question: "Which of the following is an example of an architectural anti-pattern?",
+        options: ["Microservices", "Big Ball of Mud", "Layered Architecture", "MVC"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: Big Ball of Mud යනු කිසිදු පිළිවෙලක් නැතිව සාදා ඇති පද්ධති හැඳින්වීමට භාවිතා කරන anti-pattern එකකි."
+    },
+    {
+        question: "A Pull Request (PR) is used to:",
+        options: ["Delete a repository", "Ask for code review and merge changes into a branch", "Download code from a server", "Revert a commit"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: අප කළ වෙනස්කම් ප්‍රධාන කේතයට එකතු කිරීමට පෙර අනෙක් අයට එය පරීක්ෂා කිරීමට (review) අවස්ථාව ලබා දීමයි."
+    },
+    {
+        question: "Which HTTP method is used for 'Delete' in CRUD?",
+        options: ["POST", "REMOVE", "DELETE", "DROP"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: දත්තයක් මැකීම සඳහා පාවිච්චි කරන නිවැරදි HTTP method එක DELETE වේ."
+    },
+    {
+        question: "What is 'Code on Demand' in REST?",
+        options: ["The server sends executable code (like JS) to the client", "Writing code only when needed", "Automated code generation", "Buying code online"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: මෙය REST හි ඇති විකල්ප (Optional) constraint එකකි. මෙහිදී සර්වර් එක විසින් client ගේ පැත්තේ රන් කිරීමට කේත කොටසක් (Applets/Scripts) එවනු ලැබේ."
+    },
+    {
+        question: "What does the command 'git checkout branch_name' do?",
+        options: ["Deletes the branch", "Creates a new branch", "Switches from the current branch to another branch", "Merges two branches"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: දැනට සිටින branch එකෙන් තවත් branch එකකට මාරු වීමට checkout භාවිතා කරයි."
+    },
+    {
+        question: "In a layered system, each layer can see:",
+        options: ["Only the layer immediately above and below it", "All layers in the system", "Only the database layer", "Only the client layer"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: Layered system එකක එක් ස්ථරයක් දන්නේ තමන්ට ඉහළින් සහ පහළින් ඇති ස්ථර ගැන පමණි. එය සංකීර්ණත්වය අඩු කිරීමට උදවු වේ."
+    },
+    {
+        question: "Which HTTP status code represents 'Created Success'?",
+        options: ["200 OK", "201 Created", "204 No Content", "401 Unauthorized"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: අලුත් Resource එකක් සාර්ථකව සෑදූ විට 201 Created status code එක ලැබේ."
+    },
+    {
+        question: "What is 'Loose Coupling' in Web Services?",
+        options: ["The client and server are tightly bound", "Independent evolution of components with minimal impact on others", "Both use the same programming language", "Data is passed as plain text only"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: එක කොටසක් වෙනස් කරන විට අනෙක් කොටස් වලට අවම බලපෑමක් වන ලෙස පද්ධතිය නිර්මාණය කිරීමයි."
+    },
+    {
+        question: "In Git, 'git push' sends changes from:",
+        options: ["Remote repo to Local repo", "Local repo to Staging area", "Local repo to Remote repo", "Working directory to Local repo"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: අපේ පරිගණකයේ (Local) කළ වෙනස්කම් සර්වර් එකට (Remote/GitHub) යැවීමට push භාවිතා කරයි."
+    },
+    {
+        question: "What is the primary role of HAL (Hypertext Application Language)?",
+        options: ["Encryption of API data", "A standard for defining links in REST responses", "A database query language", "A CSS framework"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: HAL යනු REST response එකක links පෙන්වීමට භාවිතා කරන එක් ක්‍රමයකි (Standard)."
+    },
+    {
+        question: "Which Git command undoes a commit by creating a NEW commit with the reverse changes?",
+        options: ["git reset", "git revert", "git delete", "git undo"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: 'git revert' මගින් කලින් කළ වැරදි commit එකක් මකා දැමීම වෙනුවට එයට විරුද්ධ දෙයක් අලුත් commit එකක් ලෙස සිදු කරයි (Safe method)."
+    },
+    {
+        question: "Continuous Integration (CI) means:",
+        options: ["Integrating the system once a year", "Automatically building and testing code changes frequently", "Manually checking code before release", "Only for large frameworks"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: ප්‍රොජෙක්ට් එකක වෙනස්කම් කළ සැණින් ඒවා ස්වයංක්‍රීයව පරීක්ෂා කර බැලීමේ ක්‍රියාවලියයි."
+    },
+    {
+        question: "In GitFlow, which branch is used for fixing production bugs quickly?",
+        options: ["Feature branch", "Release branch", "Hotfix branch", "Develop branch"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: පද්ධතිය රන් වෙන අතරතුර එන හදිසි දෝෂ (Urgent bugs) විසඳීමට Hotfix branch එකක් සාදා ගනී."
+    },
+    {
+        question: "Which HTTP status code means 'Bad Request' (Client Error)?",
+        options: ["400", "401", "403", "404"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: Client විසින් එවන ලද ඉල්ලීමේ යම් වැරැද්දක් (Syntax error) ඇති විට 400 Bad Request ලැබේ."
+    },
+    {
+        question: "A Monolith application is scaled by:",
+        options: ["Scaling individual parts", "Replicating the entire application instance", "Only scaling the database", "It cannot be scaled"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: Monolith එකක එක් කොටසක් පමණක් විශාල කළ නොහැක. සම්පූර්ණ ඇප් එකම තවත් සර්වර් එකක දමා scale කිරීමට සිදු වේ."
+    },
+    {
+        question: "What does 'git merge' do?",
+        options: ["Combines changes from one branch into another", "Splits a branch into two", "Deletes the repository", "Checks for syntax errors"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: එක branch එකක කළ දේවල් තවත් branch එකකට (උදා: feature to master) එකතු කිරීමට මෙය භාවිතා කරයි."
+    },
+    {
+        question: "What is the primary function of the Presentation layer in 3-tier architecture?",
+        options: ["Data processing", "Managing database connections", "Translating tasks and results to something the user can understand (UI)", "Running scheduled tasks"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: පරිශීලකයාට දත්ත පෙන්වීම සහ ඔවුන්ගෙන් input ලබා ගැනීම මෙම ස්ථරයේ ප්‍රධාන කාර්යයයි."
+    }
+];
+
+// QUIZ ENGINE
+let currentIdx = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+let time = 60 * 45; 
+let timerInterval;
+
+function init() {
+    renderPalette();
+    loadQuestion();
+    startTimer();
+}
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        time--;
+        let mins = Math.floor(time / 60);
+        let secs = time % 60;
+        document.getElementById('timer').innerText = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        if(time <= 0) { clearInterval(timerInterval); alert("Time is up!"); showResults(); }
+    }, 1000);
+}
+
+function renderPalette() {
+    const palette = document.getElementById('navigation-palette');
+    palette.innerHTML = '';
+    quizData.forEach((_, i) => {
+        const item = document.createElement('div');
+        item.className = 'nav-item';
+        item.innerText = i + 1;
+        item.onclick = () => jumpTo(i);
+        palette.appendChild(item);
+    });
+}
+
+function updatePalette() {
+    const items = document.querySelectorAll('.nav-item');
+    items.forEach((item, i) => {
+        item.classList.remove('current', 'correct-nav', 'wrong-nav');
+        if(i === currentIdx) item.classList.add('current');
+        if(userAnswers[i] !== null) {
+            if(userAnswers[i] === quizData[i].correct) item.classList.add('correct-nav');
+            else item.classList.add('wrong-nav');
+        }
+    });
+}
+
+function loadQuestion() {
+    const q = quizData[currentIdx];
+    document.getElementById('question-text').innerText = `${currentIdx + 1}. ${q.question}`;
+    const list = document.getElementById('options-list');
+    list.innerHTML = '';
+    document.getElementById('feedback').style.display = 'none';
+
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('div');
+        btn.className = 'option';
+        btn.innerText = opt;
+        if(userAnswers[currentIdx] === null) {
+            btn.onclick = () => handleSelect(i);
+        } else {
+            btn.style.cursor = 'default';
+            if(i === q.correct) btn.classList.add('correct');
+            if(i === userAnswers[currentIdx] && i !== q.correct) btn.classList.add('incorrect');
+        }
+        list.appendChild(btn);
+    });
+
+    if(userAnswers[currentIdx] !== null) {
+        showFeedback();
+        document.getElementById('next-btn').disabled = false;
+    } else {
+        document.getElementById('next-btn').disabled = true;
+    }
+
+    document.getElementById('back-btn').disabled = currentIdx === 0;
+    document.getElementById('progress-text').innerText = `Question ${currentIdx + 1} of ${quizData.length}`;
+    if(currentIdx === quizData.length - 1) document.getElementById('next-btn').innerText = "Finish";
+    else document.getElementById('next-btn').innerText = "Next";
+    updatePalette();
+}
+
+function handleSelect(i) {
+    userAnswers[currentIdx] = i;
+    loadQuestion();
+}
+
+function showFeedback() {
+    const q = quizData[currentIdx];
+    const text = document.getElementById('explanation-text');
+    text.innerHTML = `<strong>Correct Answer: ${q.options[q.correct]}</strong><br>${q.explanation}`;
+    document.getElementById('feedback').style.display = 'block';
+}
+
+function jumpTo(i) {
+    currentIdx = i;
+    loadQuestion();
+}
+
+document.getElementById('next-btn').onclick = () => {
+    if(currentIdx < quizData.length - 1) {
+        currentIdx++;
+        loadQuestion();
+    } else {
+        showResults();
+    }
+};
+
+document.getElementById('back-btn').onclick = () => {
+    if(currentIdx > 0) {
+        currentIdx--;
+        loadQuestion();
+    }
+};
+
+function showResults() {
+    clearInterval(timerInterval);
+    const score = userAnswers.filter((a, i) => a === quizData[i].correct).length;
+    const container = document.getElementById('quiz-container');
+    container.innerHTML = `
+        <div id="header"><h2>Quiz Completed!</h2></div>
+        <div style="padding:40px; text-align:center;">
+            <h3>Your Final Score</h3>
+            <h1 style="font-size:4em; color:#2a5298;">${score} / ${quizData.length}</h1>
+            <p style="font-size:1.2em;">Percentage: ${((score/quizData.length)*100).toFixed(1)}%</p>
+            <button onclick="location.reload()" class="btn" style="background:#2a5298; color:white; margin-top:20px;">Restart Quiz</button>
+        </div>
+    `;
+}
+
+init();
+</script>
+</body>
+</html>
